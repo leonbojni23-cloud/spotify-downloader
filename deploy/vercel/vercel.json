@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "destination": "https://spotdl-web-production-93ffeb3c.up.railway.app/"
+    },
+    {
       "source": "/:path*",
       "destination": "https://spotdl-web-production-93ffeb3c.up.railway.app/:path*"
     }
