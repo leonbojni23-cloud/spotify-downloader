@@ -22,7 +22,7 @@ from spotdl.utils.arguments import create_parser
 from spotdl.utils.config import get_spotdl_path
 from spotdl.utils.ffmpeg import FFMPEG_FORMATS
 from spotdl.utils.github import RateLimitError, get_latest_version, get_status
-from spotdl.utils.search import get_search_results
+from spotdl.utils.search import get_search_results, song_from_youtube_music_url
 from spotdl.utils.web import (
     WEB_EDITABLE_SETTINGS,
     ApplicationState,
@@ -196,7 +196,10 @@ async def download_url(
 
     try:
         # Fetch song metadata
-        song = Song.from_url(url)
+        if "music.youtube.com/watch?v" in url or "youtube.com/watch?v" in url:
+            song = song_from_youtube_music_url(url)
+        else:
+            song = Song.from_url(url)
 
         # Download Song
         _, path = await client.downloader.pool_download(song)
