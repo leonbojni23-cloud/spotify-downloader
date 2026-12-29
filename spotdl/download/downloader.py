@@ -874,9 +874,13 @@ class Downloader:
                     ),
                 )
             except Exception as exception:
-                raise MetadataError(
-                    "Failed to embed metadata to the song"
-                ) from exception
+                # Metadata is optional for playback/download. Keep the successfully
+                # downloaded audio instead of discarding it when tagging fails.
+                logger.warning(
+                    "Could not embed metadata for %s: %s",
+                    song.display_name,
+                    exception,
+                )
 
             if self.settings["generate_lrc"]:
                 await loop.run_in_executor(None, generate_lrc, song, output_file)
