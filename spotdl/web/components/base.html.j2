@@ -5,23 +5,19 @@
     <title>spotdl</title>
     <link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#18221d">
 
     <!-- Import Datastar -->
-    <!-- <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@main/bundles/datastar.js"></script> -->
     <script type="module" src="/assets/datastar.js"></script>
 
     <!-- Import DaisyUI -->
-    <!-- <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" /> -->
-    <!-- <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" /> -->
     <link href="/assets/daisyui@5.css" rel="stylesheet" type="text/css" />
     <link href="/assets/themes.css" rel="stylesheet" type="text/css" />
 
     <!-- Import tailwindcss -->
-    <!-- <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script> -->
     <script src="/assets/tailwindcss/browser@4.js"></script>
 
     <!-- Import Iconify -->
-    <!-- <script src="https://code.iconify.design/iconify-icon/3.0.0/iconify-icon.min.js"></script> -->
     <script src="/assets/iconify-icon/iconify-icon.min.js"></script>
 </head>
 
@@ -45,16 +41,36 @@
     <div class="bg-base-300 absolute w-full t-0">
         {% include "navbar.html.j2" %}
 
+        <!-- Always-visible mobile search. The desktop search lives in the navbar. -->
+        <div class="sm:hidden px-3 pb-3 pt-1 bg-base-300" data-signals="{mobile_search_term: ''}">
+            <div class="flex w-full items-center gap-2">
+                <input
+                    id="mobile-search-input"
+                    type="search"
+                    name="q"
+                    autocomplete="off"
+                    aria-label="Search songs, artists or Spotify links"
+                    placeholder="Search songs, artists or paste a Spotify link..."
+                    class="input input-bordered w-full min-w-0 bg-base-100 text-base-content"
+                    data-bind="mobile_search_term"
+                    data-on-keydown="evt.key === 'Enter' && goto('/search?q=' + encodeURIComponent($mobile_search_term))">
+                <button
+                    id="mobile-search-button"
+                    type="button"
+                    aria-label="Search"
+                    class="btn btn-primary btn-square shrink-0"
+                    data-on-click="$mobile_search_term.trim() && goto('/search?q=' + encodeURIComponent($mobile_search_term))">
+                    <iconify-icon icon="clarity:search-line" style="font-size: 24px"></iconify-icon>
+                </button>
+            </div>
+        </div>
+
         <!-- Content -->
         {% block content %}
         {% endblock content %}
 
         <!-- DEBUG: Display all signals -->
-
-
-        {#
-        <pre data-json-signals></pre> #}
-
+        {# <pre data-json-signals></pre> #}
 
         <!-- Footer -->
         {% include "footer.html.j2" %}
@@ -65,7 +81,6 @@
             data-on-signal-patch-filter="{include: /client_id/}">
         </span>
         <dialog id="settings_modal" class="modal">
-            <!-- Settings Modal Content -->
             <div id="component-settings-content"></div>
             <form method="dialog" class="modal-backdrop">
                 <button>close</button>
