@@ -24,7 +24,7 @@
     {% for song in songs %}
     <div key="{{loop.index0}}" class="card md:card-side card-bordered m-2 shadow-lg card-compact bg-base-100">
         <figure class="aspect-square md:max-h-fit">
-            <button type="button" onclick="playSong(window.__clientId, '{{ song.url }}')"
+            <button type="button" data-on-click="playSong($client_id, '{{ song.url }}')"
                 aria-label="Play {{ song.name }}" class="block cursor-pointer">
                 <img src="{{ song.cover_url }}" alt="Cover for {{ song.name }}"
                     class="object-contain aspect-square md:max-h-44" />
