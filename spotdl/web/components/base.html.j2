@@ -34,7 +34,6 @@
         window.location.href = location;
     }
 
-    Object.defineProperty(window, "__clientId", {get: () => document.body?.dataset?.clientId || ""});
     let currentPlaybackUrl = null;
     async function playSong(clientId, songUrl) {
         const audio = document.getElementById("app-audio-player");
@@ -70,7 +69,7 @@
     data-on-load="$client_id = localStorage.getItem('client_id'); @get('/client/load')" data-theme="forest">
 
     <div class="bg-base-300 absolute w-full t-0">
-        <div id="app-player" class="sticky bottom-0 z-50 bg-base-300/95 backdrop-blur border-t border-base-content/10 p-3">
+        <div id="app-player" class="fixed bottom-0 left-0 right-0 z-50 bg-base-300/95 backdrop-blur border-t border-base-content/10 p-3">
             <div class="flex items-center gap-3">
                 <div class="min-w-0 flex-1">
                     <div id="player-status" class="text-sm opacity-70">Select a song to play</div>
