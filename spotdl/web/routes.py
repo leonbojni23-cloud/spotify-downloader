@@ -20,7 +20,7 @@ from spotdl.download.downloader import AUDIO_PROVIDERS, LYRICS_PROVIDERS
 from spotdl.types.song import Song
 from spotdl.utils.config import get_spotdl_path
 from spotdl.utils.ffmpeg import FFMPEG_FORMATS
-from spotdl.utils.search import get_search_results
+from spotdl.utils.search import get_search_results, song_from_youtube_music_url
 from spotdl.utils.web import Client, app_state, validate_search_term
 from spotdl.web.utils import Signals, datastar_response, handle_signals
 
@@ -338,7 +338,10 @@ async def gen_download(signals: Signals):
 
     try:
         # Fetch song metadata
-        song = Song.from_url(signals.song_url)
+        if "music.youtube.com/watch?v" in signals.song_url or "youtube.com/watch?v" in signals.song_url:
+            song = song_from_youtube_music_url(signals.song_url)
+        else:
+            song = Song.from_url(signals.song_url)
         app_state.logger.info(f"Downloading song: {song}")
 
         # Download Song
