@@ -33,12 +33,51 @@
     function goto(location) {
         window.location.href = location;
     }
+
+    Object.defineProperty(window, "__clientId", {get: () => document.body?.dataset?.clientId || ""});
+    let currentPlaybackUrl = null;
+    async function playSong(clientId, songUrl) {
+        const audio = document.getElementById("app-audio-player");
+        const status = document.getElementById("player-status");
+        if (!clientId) {
+            status.textContent = "Preparing player...";
+            setTimeout(() => playSong(window.__clientId, songUrl), 500);
+            return;
+        }
+        status.textContent = "Loading song...";
+        try {
+            const params = new URLSearchParams({client_id: clientId, url: songUrl});
+            const response = await fetch("/api/download/url?" + params.toString(), {method: "POST"});
+            if (!response.ok) throw new Error("Could not prepare this song.");
+            const filePath = await response.json();
+            const fileParams = new URLSearchParams({client_id: clientId, file: filePath});
+            const fileResponse = await fetch("/api/download/file?" + fileParams.toString());
+            if (!fileResponse.ok) throw new Error("Could not load the audio file.");
+            const blob = await fileResponse.blob();
+            if (currentPlaybackUrl) URL.revokeObjectURL(currentPlaybackUrl);
+            currentPlaybackUrl = URL.createObjectURL(blob);
+            audio.src = currentPlaybackUrl;
+            audio.load();
+            await audio.play();
+            status.textContent = "Now playing";
+        } catch (error) {
+            status.textContent = error.message || "Playback failed.";
+        }
+    }
 </script>
 
 <body data-signals="{'client_id': ''}"
     data-on-load="$client_id = localStorage.getItem('client_id'); @get('/client/load')" data-theme="forest">
 
     <div class="bg-base-300 absolute w-full t-0">
+        <div id="app-player" class="sticky bottom-0 z-50 bg-base-300/95 backdrop-blur border-t border-base-content/10 p-3">
+            <div class="flex items-center gap-3">
+                <div class="min-w-0 flex-1">
+                    <div id="player-status" class="text-sm opacity-70">Select a song to play</div>
+                    <audio id="app-audio-player" controls playsinline preload="none" class="w-full h-10"></audio>
+                </div>
+            </div>
+        </div>
         {% include "navbar.html.j2" %}
 
         <!-- Always-visible mobile search. The desktop search lives in the navbar. -->
