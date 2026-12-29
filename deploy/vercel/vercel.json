@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/:path*",
+      "destination": "https://spotdl-web-production-93ffeb3c.up.railway.app/:path*",
+      "permanent": false
+    }
+  ]
+}
