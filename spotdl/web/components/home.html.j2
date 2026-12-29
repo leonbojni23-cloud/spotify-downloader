@@ -3,29 +3,53 @@
 {% block content %}
 
 <span id="component-home">
-    <div class="hero min-h-screen">
-
-        <!-- Hero Content -->
-        <div class="block text-center justify-center hero-content">
+    <div class="hero min-h-[70vh]">
+        <div class="hero-content w-full flex-col text-center">
             <div class="flex items-center justify-center">
-                <img src="/assets/spotdl.svg" class="mb-5 w-32 center" />
+                <img src="/assets/spotdl.svg" class="mb-5 w-28 center" alt="spotDL logo" />
             </div>
+
             <div>
-                <h1 class="mb-5 text-5xl font-bold text-base-content">spotDL</h1>
-                <p class="mb-5 text-base-content">
-                    Download your Spotify songs with embedded album art and metadata
+                <h1 class="mb-4 text-5xl font-bold text-base-content">spotDL</h1>
+                <p class="mx-auto max-w-xl text-base-content">
+                    Find songs, artists and Spotify playlists, then download audio with album art and metadata.
                 </p>
             </div>
 
-            <div role="alert" class="alert alert-info shadow-lg my-4">
+            <div class="w-full max-w-2xl rounded-2xl border border-base-content/10 bg-base-100 p-4 shadow-xl text-left">
+                <h2 class="mb-3 text-lg font-semibold text-base-content">Search music</h2>
+                <div class="flex w-full items-center gap-2" data-signals="{home_search_term: ''}">
+                    <input
+                        id="home-search-input"
+                        type="search"
+                        autocomplete="off"
+                        aria-label="Search by song, artist or Spotify link"
+                        placeholder="Song, artist, album, playlist or Spotify URL..."
+                        class="input input-bordered w-full min-w-0 bg-base-100 text-base-content"
+                        data-bind="home_search_term"
+                        data-on-keydown="evt.key === 'Enter' && goto('/search?q=' + encodeURIComponent($home_search_term))">
+                    <button
+                        id="home-search-button"
+                        type="button"
+                        class="btn btn-primary shrink-0"
+                        data-on-click="$home_search_term.trim() && goto('/search?q=' + encodeURIComponent($home_search_term))">
+                        <iconify-icon icon="clarity:search-line" style="font-size: 22px"></iconify-icon>
+                        <span class="hidden sm:inline">Search</span>
+                    </button>
+                </div>
+                <p class="mt-2 text-xs text-base-content/60">
+                    Search by name or paste a Spotify track, album, artist or playlist link.
+                </p>
+            </div>
+
+            <div role="alert" class="alert alert-info my-4 max-w-2xl text-left shadow-lg">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                    class="stroke-current flex-shrink-0 w-6 h-6">
+                    class="h-6 w-6 shrink-0 stroke-current">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
                 <span>
-                    This interface now can download a song or an entire album, artist, or
-                    playlist.
+                    Search results appear after you enter a song or artist. Select a result to download it.
                 </span>
             </div>
         </div>
