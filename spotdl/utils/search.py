@@ -56,6 +56,105 @@ def get_ytm_client() -> YTMusic:
     return client
 
 
+def _song_from_ytm_result(result: Dict) -> Song:
+    """Build a spotDL Song directly from a YouTube Music search result."""
+    video_id = result.get("videoId")
+    title = result.get("title")
+    if not video_id or not title:
+        raise QueryError("YouTube Music returned a result without a title or video ID")
+
+    artist_entries = result.get("artists") or []
+    artists = [
+        artist.get("name", "").strip()
+        for artist in artist_entries
+        if artist.get("name")
+    ]
+    if not artists and result.get("author"):
+        artists = [result["author"].strip()]
+    if not artists:
+        artists = ["Unknown Artist"]
+
+    album = result.get("album") or {}
+    thumbnails = result.get("thumbnails") or []
+    if not thumbnails and isinstance(result.get("thumbnail"), dict):
+        thumbnails = result["thumbnail"].get("thumbnails") or []
+    cover = max(
+        thumbnails,
+        key=lambda item: (item.get("width") or 0) * (item.get("height") or 0),
+        default={},
+    ).get("url")
+
+    duration = result.get("duration_seconds")
+    if duration is None:
+        duration_text = result.get("duration") or ""
+        duration_parts = duration_text.split(":")
+        try:
+            duration = 0
+            for part in duration_parts:
+                duration = duration * 60 + int(part)
+        except (TypeError, ValueError):
+            duration = 0
+
+    year_text = str(result.get("year") or "")
+    year_match = re.search(r"\d{4}", year_text)
+    year = int(year_match.group(0)) if year_match else 0
+    url = f"https://music.youtube.com/watch?v={video_id}"
+
+    return Song.from_missing_data(
+        name=title,
+        artists=artists,
+        artist=artists[0],
+        artist_id=artist_entries[0].get("id", "") if artist_entries else "",
+        genres=[],
+        disc_number=1,
+        disc_count=1,
+        album_name=album.get("name") or "YouTube Music",
+        album_artist=artists[0],
+        album_id=album.get("id") or "",
+        duration=int(duration or 0),
+        year=year,
+        date=year_text,
+        track_number=1,
+        tracks_count=1,
+        song_id=video_id,
+        explicit=bool(result.get("isExplicit", False)),
+        publisher="",
+        url=url,
+        isrc=None,
+        cover_url=cover,
+        copyright_text=None,
+        download_url=url,
+    )
+
+
+def song_from_youtube_music_url(url: str) -> Song:
+    """Resolve a YouTube or YouTube Music watch URL into a downloadable Song."""
+    match = re.search(r"[?&]v=([^&#]+)", url)
+    if match is None:
+        match = re.search(r"youtu\.be/([^?&#/]+)", url)
+    if match is None:
+        raise QueryError("Invalid YouTube Music URL")
+
+    video_id = match.group(1)
+    track_data = get_ytm_client().get_song(video_id)
+    video_details = (track_data or {}).get("videoDetails")
+    if video_details is None:
+        raise QueryError(f"Could not get YouTube Music metadata for video: {video_id}")
+
+    thumbnails = (video_details.get("thumbnail") or {}).get("thumbnails") or []
+    return _song_from_ytm_result(
+        {
+            "videoId": video_id,
+            "title": video_details.get("title"),
+            "artists": [{"name": video_details.get("author") or "Unknown Artist"}],
+            "album": {"name": "YouTube Music", "id": ""},
+            "duration_seconds": video_details.get("lengthSeconds") or 0,
+            "thumbnails": thumbnails,
+            "isExplicit": False,
+        }
+    )
+
+
 class QueryError(Exception):
     """
     Base class for all exceptions related to query.
@@ -73,7 +172,25 @@ def get_search_results(search_term: str) -> List[Song]:
     - a list of Song objects
     """
 
-    return Song.list_from_search_term(search_term)
+    if not search_term.strip():
+        return []
+
+    try:
+        results = get_ytm_client().search(search_term, filter="songs", limit=20)
+    except Exception as exc:
+        logger.exception("YouTube Music search failed for %r", search_term)
+        raise QueryError(f"YouTube Music search failed: {exc}") from exc
+
+    songs = []
+    for result in results:
+        if result.get("resultType") not in (None, "song"):
+            continue
+        try:
+            songs.append(_song_from_ytm_result(result))
+        except (KeyError, TypeError, ValueError, QueryError) as exc:
+            logger.warning("Skipping invalid YouTube Music search result: %s", exc)
+
+    return songs
 
 
 def parse_query(
@@ -171,29 +288,8 @@ def get_simple_songs(
             songs.append(
                 Song.from_missing_data(url=split_urls[1], download_url=split_urls[0])
             )
-        elif "music.youtube.com/watch?v" in request:
-            track_data = get_ytm_client().get_song(request.split("?v=", 1)[1])
-
-            video_details = track_data.get("videoDetails")
-            if video_details is None:
-                logger.error(
-                    "Could not get metadata for YouTube Music link, skipping: %s",
-                    request,
-                )
-                continue
-
-            yt_song = Song.from_search_term(
-                f"{video_details['author']} - {video_details['title']}"
-            )
-
-            if use_ytm_data:
-                yt_song.name = video_details["title"]
-                yt_song.artist = video_details["author"]
-                yt_song.artists = [video_details["author"]]
-                yt_song.duration = int(video_details["lengthSeconds"])
-
-            yt_song.download_url = request
-            songs.append(yt_song)
+        elif "music.youtube.com/watch?v" in request or "youtube.com/watch?v" in request:
+            songs.append(song_from_youtube_music_url(request))
         elif (
             "youtube.com/playlist?list=" in request
             or "youtube.com/browse/VLPL" in request
